@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SAP Solutions Architect Professional Practice</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f1720;
+        --panel: #18222f;
+        --panel-2: #202c3b;
+        --ink: #e8edf3;
+        --muted: #9fb2c3;
+        --line: #2f3c4b;
+        --accent: #64d5ea;
+        --good: #76d6a2;
+        --warn: #e1b75d;
+        --bad: #f07d82;
+        --soft: #1e2f3f;
+        --selected: #1e394d;
+        --highlight: #ffe066;
+        --correct-bg: #17392c;
+        --incorrect-bg: #3d2428;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top, rgba(100,213,234,0.12), transparent 30%), var(--bg);
+        color: var(--ink);
+      }
+      button, select, input { font: inherit; }
+      button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 0 14px; min-height: 42px; cursor: pointer; }
+      button:hover { border-color: var(--accent); }
+      .app-shell { width: min(1200px, 100%); margin: 0 auto; padding: 18px; }
+      .topbar { display: grid; gap: 14px; margin-bottom: 16px; }
+      .topbar h1 { margin: 0; font-size: 28px; }
+      .topbar p { margin: 0; color: var(--muted); }
+      .toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+      .toolbar.panel.compact-toolbar { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: center; }
+      .field-group { display: flex; flex-direction: column; gap: 8px; }
+      .field-group label { display: none; }
+      .field-group select,
+      .field-group input { width: 100%; }
+      .field-group.search-field { min-width: 180px; }
+      .field-group.checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .field-group.bookmark-group { align-self: center; }
+      .bookmark-small { width: 38px; height: 38px; min-width: 38px; padding: 0; font-size: 1.1rem; }
+      .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start; }
+      .topbar .status-row { justify-content: space-between; }
+      .status-row .button-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .status-row .button-group button { padding: 0 10px; min-height: 34px; font-size: 0.9rem; }
+      .status-row .button-group .chip { padding: 6px 10px; font-size: 0.9rem; }
+      .topbar .button-group input[type="search"] {
+        width: min(260px, 100%);
+        min-width: 180px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel-2);
+        color: var(--ink);
+        padding: 10px 12px;
+      }
+      .question-actions button.correct.active { background: rgba(118,210,162,0.18); border-color: #76d6a2; color: #76d6a2; }
+      .question-actions button.confused.active { background: rgba(225,183,93,0.18); border-color: #e1b75d; color: #e1b75d; }
+      .question-actions button.wrong.active { background: rgba(240,125,130,0.18); border-color: #f07d82; color: #f07d82; }
+      .question-header { display: grid; gap: 10px; }
+      .question-header-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+      .question-title-area { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+      .question-title-area h2 { margin: 0; font-size: 20px; }
+      .progress-text { color: var(--muted); font-size: 0.95rem; }
+      .question-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); }
+      .question-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .question-actions button.correct.active { background: rgba(118,210,162,0.18); border-color: #76d6a2; color: #76d6a2; }
+      .question-actions button.confused.active { background: rgba(225,183,93,0.18); border-color: #e1b75d; color: #e1b75d; }
+      .question-actions button.wrong.active { background: rgba(240,125,130,0.18); border-color: #f07d82; color: #f07d82; }
+      .question-actions button.correct, .question-actions button.confused, .question-actions button.wrong { border-width: 1px; }
+      .evaluation-row { gap: 6px; align-items: center; }
+      .evaluation-row button { min-width: auto; padding: 8px 12px; font-size: 0.88rem; }
+      .bookmark-small { width: 36px; height: 36px; }
+      .question-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 44px)); gap: 8px; justify-content: start; }
+      .question-grid button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+      .category-group h3 { margin: 0 0 10px; font-size: 16px; }
+      .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+      .panel strong { color: var(--ink); }
+      .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+      .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid var(--line); padding: 8px 12px; background: var(--soft); color: var(--muted); cursor: pointer; transition: all 0.2s ease; }
+      .chip.active { color: var(--accent); border-color: var(--accent); background: rgba(100,213,234,0.12); }
+      .chip.small { padding: 5px 10px; font-size: 13px; }
+      #upperCategoryChips .chip,
+      #keywordChips .chip { padding: 6px 10px; font-size: 13px; }
+      .question-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 44px)); gap: 8px; justify-content: start; }
+      .question-grid button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; padding: 0; font-size: 0.9rem; }
+      .question-grid button.active { border-color: var(--accent); background: rgba(100,213,234,0.12); }
+      .question-grid button.correct { box-shadow: inset 0 -4px 0 #55b57a; }
+      .question-grid button.confused { box-shadow: inset 0 -4px 0 #e1b75d; }
+      .question-grid button.wrong { box-shadow: inset 0 -4px 0 #f07d82; }
+      .question-grid button.bookmark { outline: 2px solid #64d5ea; }
+      .question-panel { display: grid; gap: 18px; margin-bottom: 18px; }
+      .question-header { display: grid; gap: 12px; }
+      .question-header-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+      .question-title-area { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+      .question-header h2 { margin: 0; font-size: 20px; }
+      .question-meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); }
+      .progress-text { color: var(--muted); font-size: 0.95rem; }
+      .question-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .evaluation-row { display: none; }
+      .question-body { background: #15202d; border: 1px solid var(--line); border-radius: 18px; padding: 20px; line-height: 1.8; font-size: 17px; }
+      .keyword-tag { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      .keyword-tag span { border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; color: var(--muted); }
+      .keyword-tag span.highlight { background: rgba(255,224,102,0.14); border-color: rgba(255,224,102,0.3); color: #fff; }
+      .options { display: grid; gap: 12px; }
+      .option { display: grid; grid-template-columns: 42px 1fr auto; gap: 14px; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease; }
+      .option:hover { border-color: var(--accent); }
+      .option.selected { border-color: #7ca7f8; background: #1d2f45; }
+      .option.correct { border-color: #55b57a; background: rgba(103,189,142,0.12); }
+      .option.incorrect { border-color: #e76f74; background: rgba(231,111,116,0.12); }
+      .option .label { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,0.05); color: var(--accent); font-weight: 700; }
+      .option .text { color: var(--ink); line-height: 1.75; }
+      .option .badge { font-size: 13px; color: var(--muted); }
+      .nav-panel { display: grid; gap: 16px; }
+      .category-group { background: var(--panel-2); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+      .category-group h3 { margin: 0 0 10px; font-size: 16px; }
+      .category-group .category-list { display: grid; gap: 8px; }
+      .list-button { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: var(--muted); padding: 12px 14px; cursor: pointer; }
+      .list-button.active { background: rgba(100,213,234,0.12); color: var(--accent); border-color: var(--accent); }
+      .evaluation-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+      .evaluation-row button { min-width: 96px; }
+      .evaluation-row button.active { border-color: var(--accent); color: var(--accent); background: rgba(100,213,234,0.12); }
+      .checkbox-row { display: inline-flex; gap: 16px; align-items: center; }
+      .footer-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+      .answer-box { padding: 16px; border-radius: 18px; background: rgba(103,189,142,0.18); border: 1px solid #55b57a; }
+      .answer-box p { margin: 0; line-height: 1.7; }
+      .footer-bar button.primary { background: var(--accent); color: #071f2b; border-color: transparent; }
+      .highlight-word { background: rgba(255,224,102,0.22); color: #fff; border-radius: 4px; padding: 1px 4px; }
+      .source-note { color: var(--muted); font-size: 13px; }
+      @media (max-width: 860px) { .toolbar, .footer-bar { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="topbar panel">
+        <h1>SAP Solutions Architect Professional Practice</h1>
+        <div class="status-row">
+          <div class="button-group">
+            <label class="chip small">보기<select id="viewFilterSelect"><option value="전체">전체</option><option value="북마크">북마크</option><option value="맞음">맞음</option><option value="헷갈림">헷갈림</option><option value="틀림">틀림</option><option value="오답">오답</option></select></label>
+            <button id="shuffleBtn">문제 섞기</button>
+            <button id="orderBtn">순서정렬</button>
+            <button id="resetBtn">전체 초기화</button>
+          </div>
+          <div class="button-group">
+            <label class="chip small"><input id="explanationToggle" type="checkbox" /> 해설</label>
+            <label class="chip small"><input id="highlightToggle" type="checkbox" /> 강조</label>
+            <input id="searchInput" type="search" placeholder="검색" />
+          </div>
+        </div>
+      </div>
+
+      <div class="question-panel panel" id="questionPanel">
+        <div class="question-header">
+          <div class="question-header-top">
+            <div class="question-title-area">
+              <h2 id="questionTitle">문제 로딩 중...</h2>
+              <div class="question-meta">
+                <span id="difficultyStars">☆☆☆</span>
+                <span id="categoryBadge">카테고리</span>
+                <span id="upperCategoryBadge">상위 카테고리</span>
+              </div>
+            </div>
+            <div class="progress-text" id="progressDisplay">0 / 0</div>
+          </div>
+          <div class="question-actions">
+            <button id="showAnswerBtn">정답보기</button>
+            <button id="bookmarkBtn" class="bookmark-small">★</button>
+            <button id="markCorrectBtn" class="correct">맞음</button>
+            <button id="markConfusedBtn" class="confused">헷갈림</button>
+            <button id="markWrongBtn" class="wrong">틀림</button>
+          </div>
+        </div>
+        <div class="question-body" id="questionText"></div>
+        <div class="keyword-tag" id="questionKeywords"></div>
+        <div class="options" id="optionsList"></div>
+        <div class="panel answer-box" id="answerPanel" style="display:none;">
+          <p><strong>정답:</strong> <span id="correctAnswerText"></span></p>
+          <p><strong>설명:</strong> <span id="answerExplanation"></span></p>
+        </div>
+      </div>
+
+      <div class="footer-bar panel">
+        <button id="prevBtn">이전</button>
+        <button id="scoreBtn" class="primary">채점</button>
+        <button id="nextBtn">다음</button>
+      </div>
+
+      <div class="nav-panel">
+        <div class="category-group">
+          <h3>문제 분류</h3>
+          <div id="upperCategoryChips" class="status-row"></div>
+        </div>
+        <div class="category-group">
+          <h3>키워드</h3>
+          <div id="keywordChips" class="status-row"></div>
+        </div>
+        <div class="category-group">
+          <div id="questionGrid" class="question-grid"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <script>
+      const questions = [
+        {
+          id: 1,
+          upperCategory: '비용 및 예산',
+          category: '예산 관리',
+          difficulty: 1,
+          tags: ['AWS Budgets', '비용 경고', 'Cost Explorer'],
+          highlightKeywords: ['AWS Budgets', 'SNS'],
+          question: 'AWS 비용이 예산을 초과했을 때 알림을 받는 가장 효율적인 방법은 무엇인가요?',
+          options: [
+            { label: 'A', text: 'AWS Budgets 알림을 설정하고 SNS를 통해 통보 받기', isCorrect: true, keywords: ['AWS Budgets', 'SNS'] },
+            { label: 'B', text: 'CloudWatch 지표로 비용을 모니터링하고 경보를 생성하기', isCorrect: false, keywords: ['CloudWatch', '비용 지표'] },
+            { label: 'C', text: 'Cost Explorer에서 월별 비용 보고서를 수동으로 확인하기', isCorrect: false, keywords: ['Cost Explorer', '수동 확인'] },
+            { label: 'D', text: 'Billing Dashboard의 비용 예측을 사용하는 것', isCorrect: false, keywords: ['Billing Dashboard', '예측'] },
+          ],
+          explanation: 'AWS Budgets은 예산 기반 경고를 설정할 때 가장 직접적이고 자동화된 방법입니다. SNS를 통해 이메일 또는 SMS로 통보할 수 있습니다.',
+        },
+        {
+          id: 2,
+          upperCategory: 'IAM/보안',
+          category: 'IAM Role',
+          difficulty: 2,
+          tags: ['IAM Role', 'AssumeRole', 'Least Privilege'],
+          highlightKeywords: ['Lambda 역할', 'S3 읽기', 'DynamoDB 쓰기'],
+          question: 'Lambda가 S3 버킷 객체를 읽고 DynamoDB에 기록하기 위해 어떤 IAM 설계를 사용하는 것이 가장 적절한가요?',
+          options: [
+            { label: 'A', text: 'Lambda에 S3 읽기 권한과 DynamoDB 쓰기 권한을 가진 역할을 직접 연결', isCorrect: true, keywords: ['Lambda 역할', 'S3 읽기', 'DynamoDB 쓰기'] },
+            { label: 'B', text: 'Lambda에는 전체 S3 및 DynamoDB 액세스를 주고 리소스 기반 정책으로 제한', isCorrect: false, keywords: ['전체 액세스', '리소스 정책'] },
+            { label: 'C', text: 'IAM 사용자 자격 증명을 Lambda 환경 변수에 저장하여 사용', isCorrect: false, keywords: ['IAM 사용자', '환경 변수'] },
+            { label: 'D', text: 'Lambda가 역할 체인으로 IAM Role을 Assume하도록 구성하고 세션 토큰을 사용', isCorrect: false, keywords: ['역할 체인', '세션 토큰'] },
+          ],
+          explanation: 'Lambda에는 필요한 최소 권한만 포함된 IAM 역할을 연결하는 것이 가장 안전하며, 자격 증명을 하드코딩하거나 전체 권한을 제공해서는 안 됩니다.',
+        },
+        {
+          id: 3,
+          upperCategory: '컨테이너',
+          category: 'EKS / Fargate',
+          difficulty: 3,
+          tags: ['EKS', 'Fargate', 'Pod 보안', '워크로드 분리'],
+          highlightKeywords: ['네임스페이스', 'IAM 역할 바인딩', '네트워크 정책'],
+          question: '여러 고객별 워크로드를 EKS 클러스터에 안전하게 호스팅하면서 비용 효율성을 유지하려면 어떤 아키텍처가 적절한가요?',
+          options: [
+            { label: 'A', text: '각 고객마다 별도의 EKS 클러스터를 생성하고 전용 VPC를 사용', isCorrect: false, keywords: ['별도 클러스터', '전용 VPC'] },
+            { label: 'B', text: '단일 EKS 클러스터에서 네임스페이스 분리와 IAM 역할 바인딩, 네트워크 정책을 적용', isCorrect: true, keywords: ['네임스페이스', 'IAM 역할 바인딩', '네트워크 정책'] },
+            { label: 'C', text: 'Fargate 태스크를 사용하지 않고 EC2 워커 노드로만 구성하여 비용을 절감', isCorrect: false, keywords: ['EC2 워커', '비용 절감'] },
+            { label: 'D', text: 'EKS 대신 ECS를 사용하고 서비스 디스커버리를 통해 고객을 분리', isCorrect: false, keywords: ['ECS', '서비스 디스커버리'] },
+          ],
+          explanation: '단일 클러스터에서 네임스페이스와 IAM 역할 바인딩을 사용하면 안전하게 워크로드를 분리하면서 클러스터 관리 비용을 줄일 수 있습니다.',
+        },
+        {
+          id: 4,
+          upperCategory: '컴퓨팅',
+          category: '서버리스',
+          difficulty: 2,
+          tags: ['Lambda', 'Provisioned Concurrency', 'Cold Start'],
+          highlightKeywords: ['Provisioned Concurrency', '메모리 조정'],
+          question: '밀리초 응답 시간이 필요한 서버리스 API를 위해 Lambda 함수에서 어떤 옵션을 설정해야 하나요?',
+          options: [
+            { label: 'A', text: 'Provisioned Concurrency를 활성화하고 함수 메모리를 조정', isCorrect: true, keywords: ['Provisioned Concurrency', '메모리 조정'] },
+            { label: 'B', text: '함수를 VPC에 연결하여 네트워크 지연을 최소화', isCorrect: false, keywords: ['VPC 연결', '네트워크 지연'] },
+            { label: 'C', text: '함수 타임아웃을 30초로 늘리고 리트라이를 낮춤', isCorrect: false, keywords: ['타임아웃', '리트라이'] },
+            { label: 'D', text: '동시성 제한을 1로 설정하여 단일 실행을 보장', isCorrect: false, keywords: ['동시성 제한', '단일 실행'] },
+          ],
+          explanation: 'Provisioned Concurrency는 콜드 스타트를 줄이고 일관된 지연 시간을 제공하여 고성능 서버리스 API에 적합합니다.',
+        },
+      ];
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const STORAGE_KEY = 'sap-sol-architect-state-v1';
+        const defaultState = {
+        currentIndex: 0,
+        showExplanation: false,
+        highlightKeywords: false,
+        selectedOptionById: {},
+        upperCategory: '전체',
+        keyword: '전체',
+        search: '',
+        viewFilter: '전체',
+        bookmarks: new Set(),
+        evaluation: {},
+        revealedAnswers: new Set(),
+      };
+
+      const state = { ...defaultState };
+      const els = {
+        searchInput: document.getElementById('searchInput'),
+        progressDisplay: document.getElementById('progressDisplay'),
+        questionTitle: document.getElementById('questionTitle'),
+        categoryBadge: document.getElementById('categoryBadge'),
+        upperCategoryBadge: document.getElementById('upperCategoryBadge'),
+        difficultyStars: document.getElementById('difficultyStars'),
+        questionText: document.getElementById('questionText'),
+        questionKeywords: document.getElementById('questionKeywords'),
+        optionsList: document.getElementById('optionsList'),
+        answerPanel: document.getElementById('answerPanel'),
+        correctAnswerText: document.getElementById('correctAnswerText'),
+        answerExplanation: document.getElementById('answerExplanation'),
+        upperCategoryChips: document.getElementById('upperCategoryChips'),
+        keywordChips: document.getElementById('keywordChips'),
+        questionGrid: document.getElementById('questionGrid'),
+        showAnswerBtn: document.getElementById('showAnswerBtn'),
+        explanationToggle: document.getElementById('explanationToggle'),
+        highlightToggle: document.getElementById('highlightToggle'),
+        viewFilterSelect: document.getElementById('viewFilterSelect'),
+        shuffleBtn: document.getElementById('shuffleBtn'),
+        orderBtn: document.getElementById('orderBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        prevBtn: document.getElementById('prevBtn'),
+        nextBtn: document.getElementById('nextBtn'),
+        scoreBtn: document.getElementById('scoreBtn'),
+        bookmarkBtn: document.getElementById('bookmarkBtn'),
+        markCorrectBtn: document.getElementById('markCorrectBtn'),
+        markConfusedBtn: document.getElementById('markConfusedBtn'),
+        markWrongBtn: document.getElementById('markWrongBtn'),
+      };
+
+      const upperCategories = ['전체', '비용 및 예산', 'IAM/보안', '컨테이너', '컴퓨팅', '데이터/스토리지', '네트워크/가용성', 'DevOps/CI-CD'];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const stored = JSON.parse(raw);
+          state.currentIndex = stored.currentIndex ?? defaultState.currentIndex;
+          state.showExplanation = stored.showExplanation ?? defaultState.showExplanation;
+          state.highlightKeywords = stored.highlightKeywords ?? defaultState.highlightKeywords;
+          state.selectedOptionById = stored.selectedOptionById ?? {};
+          state.upperCategory = stored.upperCategory ?? defaultState.upperCategory;
+          state.keyword = stored.keyword ?? defaultState.keyword;
+          state.search = stored.search ?? defaultState.search;
+          state.viewFilter = stored.viewFilter ?? defaultState.viewFilter;
+          state.bookmarks = new Set(stored.bookmarks || []);
+          state.evaluation = stored.evaluation || {};
+          state.revealedAnswers = new Set(stored.revealedAnswers || []);
+        } catch (error) {
+          console.warn('상태 로드 실패', error);
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentIndex: state.currentIndex,
+          showExplanation: state.showExplanation,
+          highlightKeywords: state.highlightKeywords,
+          selectedOptionById: state.selectedOptionById,
+          upperCategory: state.upperCategory,
+          keyword: state.keyword,
+          search: state.search,
+          viewFilter: state.viewFilter,
+          bookmarks: [...state.bookmarks],
+          evaluation: state.evaluation,
+          revealedAnswers: [...state.revealedAnswers],
+        }));
+      }
+
+      function clearState() {
+        localStorage.removeItem(STORAGE_KEY);
+        Object.assign(state, { ...defaultState, bookmarks: new Set() });
+      }
+
+      function getKeywords(upperFilter) {
+        const counts = {};
+        questions.forEach(q => {
+          if (upperFilter && upperFilter !== '전체' && q.upperCategory !== upperFilter) return;
+          q.highlightKeywords.forEach(keyword => {
+            counts[keyword] = (counts[keyword] || 0) + 1;
+          });
+        });
+        return counts;
+      }
+
+      function getFilteredQuestions() {
+        return questions.filter(q => {
+          const matchesUpper = state.upperCategory === '전체' || q.upperCategory === state.upperCategory;
+          const matchesKeyword = state.keyword === '전체' || q.highlightKeywords.includes(state.keyword);
+          const query = state.search.trim().toLowerCase();
+          const matchesSearch = query === '' || [q.question, q.category, q.upperCategory, ...(q.tags || [])].some(text => text.toLowerCase().includes(query));
+          const matchesView = state.viewFilter === '전체' || (
+            state.viewFilter === '북마크' && state.bookmarks.has(q.id)) ||
+            (state.viewFilter === '맞음' && state.evaluation[q.id] === 'correct') ||
+            (state.viewFilter === '헷갈림' && state.evaluation[q.id] === 'confused') ||
+            (state.viewFilter === '틀림' && state.evaluation[q.id] === 'wrong') ||
+            (state.viewFilter === '오답' && state.evaluation[q.id] === 'wrong');
+          return matchesUpper && matchesKeyword && matchesSearch && matchesView;
+        });
+      }
+
+      function getKeywordChips() {
+        const counts = getKeywords(state.upperCategory);
+        return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      }
+
+      function renderChips() {
+        els.upperCategoryChips.innerHTML = upperCategories.map(cat => {
+          const count = questions.filter(q => cat === '전체' || q.upperCategory === cat).length;
+          const active = cat === state.upperCategory ? 'active' : '';
+          return `<button type="button" class="chip ${active}" data-value="${cat}">${cat}${cat !== '전체' ? ` ${count}` : ''}</button>`;
+        }).join('');
+
+        const keywordChips = getKeywordChips();
+        els.keywordChips.innerHTML = ['전체', ...keywordChips].map(keyword => {
+          const count = keyword === '전체'
+            ? questions.filter(q => state.upperCategory === '전체' || q.upperCategory === state.upperCategory).length
+            : questions.filter(q => (state.upperCategory === '전체' || q.upperCategory === state.upperCategory) && q.highlightKeywords.includes(keyword)).length;
+          const active = keyword === state.keyword ? 'active' : '';
+          return `<button type="button" class="chip ${active}" data-value="${keyword}">${keyword}${keyword !== '전체' ? ` ${count}` : ''}</button>`;
+        }).join('');
+      }
+
+      function renderQuestionGrid(filtered) {
+        els.questionGrid.innerHTML = filtered.map((question, index) => {
+          const classes = [];
+          const evalState = state.evaluation[question.id];
+          if (evalState) classes.push(evalState);
+          if (state.bookmarks.has(question.id)) classes.push('bookmark');
+          if (state.currentIndex === index) classes.push('active');
+          return `<button type="button" class="${classes.join(' ')}" data-index="${index}">${question.id}</button>`;
+        }).join('');
+        els.questionGrid.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+          state.currentIndex = Number(btn.dataset.index);
+          saveState();
+          render();
+        }));
+      }
+
+      function render() {
+        renderChips();
+        const filtered = getFilteredQuestions();
+        if (filtered.length === 0) {
+          els.questionTitle.textContent = '조건에 맞는 문제가 없습니다.';
+          els.questionText.textContent = '검색어 또는 필터를 변경해주세요.';
+          els.optionsList.innerHTML = '';
+          els.progressDisplay.textContent = '0 / 0';
+          els.answerPanel.style.display = 'none';
+          els.questionGrid.innerHTML = '';
+          return;
+        }
+        if (state.currentIndex >= filtered.length) state.currentIndex = filtered.length - 1;
+        const question = filtered[state.currentIndex];
+        const selected = state.selectedOptionById[question.id] || null;
+        const answerRevealed = state.revealedAnswers.has(question.id);
+        els.questionTitle.textContent = `문제 ${question.id}`;
+        els.categoryBadge.textContent = question.category;
+        els.upperCategoryBadge.textContent = question.upperCategory;
+        els.difficultyStars.innerHTML = Array.from({ length: 3 }, (_, index) => `<span>${index < question.difficulty ? '★' : '☆'}</span>`).join('');
+        els.progressDisplay.textContent = `${state.currentIndex + 1} / ${filtered.length}`;
+        els.searchInput.value = state.search;
+        els.viewFilterSelect.value = state.viewFilter;
+        els.explanationToggle.checked = state.showExplanation;
+        els.highlightToggle.checked = state.highlightKeywords;
+        if (els.showAnswerBtn) els.showAnswerBtn.textContent = answerRevealed ? '정답숨기기' : '정답보기';
+        renderQuestionText(question);
+        renderOptions(question, selected);
+        renderAnswerPanel(question);
+        renderQuestionGrid(filtered);
+        renderEvaluationButtons(question.id);
+        saveState();
+      }
+
+      function highlightText(text, keywords) {
+        if (!keywords || keywords.length === 0) return text;
+        const escaped = keywords.map(k => k.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&'));
+        const regex = new RegExp(`\\b(${escaped.join('|')})\\b`, 'gi');
+        return text.replace(regex, '<span class="highlight-word">$1</span>');
+      }
+
+      function renderQuestionText(question) {
+        const shouldHighlight = state.highlightKeywords;
+        const highlighted = shouldHighlight ? highlightText(question.question, question.highlightKeywords) : question.question;
+        els.questionText.innerHTML = highlighted;
+        els.questionKeywords.innerHTML = question.highlightKeywords.map(keyword => `<span class="${shouldHighlight ? 'highlight' : ''}">${keyword}</span>`).join('');
+      }
+
+      function renderOptions(question, selected) {
+        els.optionsList.innerHTML = question.options.map(option => {
+          const selectedClass = selected === option.label ? 'selected' : '';
+          const answered = state.revealedAnswers.has(question.id);
+          const correctnessClass = answered ? (option.isCorrect ? 'correct' : (selected === option.label ? 'incorrect' : '')) : '';
+          const text = state.highlightKeywords ? highlightText(option.text, question.highlightKeywords) : option.text;
+          return `<button type="button" class="option ${selectedClass} ${correctnessClass}" data-label="${option.label}"><div class="label">${option.label}</div><div class="text">${text}</div><div class="badge">${option.keywords.join(', ')}</div></button>`;
+        }).join('');
+        els.optionsList.querySelectorAll('.option').forEach(btn => btn.addEventListener('click', () => {
+          const questionId = question.id;
+          const label = btn.dataset.label;
+          state.selectedOptionById[questionId] = state.selectedOptionById[questionId] === label ? null : label;
+          saveState();
+          render();
+        }));
+      }
+
+      function renderAnswerPanel(question) {
+        const correct = question.options.find(option => option.isCorrect);
+        const showAnswerSection = state.showExplanation || state.revealedAnswers.has(question.id);
+        if (!showAnswerSection) {
+          els.answerPanel.style.display = 'none';
+          return;
+        }
+        els.correctAnswerText.textContent = `${correct.label}. ${correct.text}`;
+        els.answerExplanation.textContent = question.explanation;
+        els.answerPanel.style.display = 'block';
+      }
+
+      function renderEvaluationButtons(questionId) {
+        const evalState = state.evaluation[questionId];
+        els.markCorrectBtn.classList.toggle('active', evalState === 'correct');
+        els.markConfusedBtn.classList.toggle('active', evalState === 'confused');
+        els.markWrongBtn.classList.toggle('active', evalState === 'wrong');
+        if (els.bookmarkBtn) els.bookmarkBtn.style.color = state.bookmarks.has(questionId) ? '#64d5ea' : 'inherit';
+      }
+
+      function setEvaluation(questionId, value) {
+        if (state.evaluation[questionId] === value) {
+          delete state.evaluation[questionId];
+        } else {
+          state.evaluation[questionId] = value;
+        }
+        saveState();
+        render();
+      }
+
+      function toggleBookmark(questionId) {
+        if (state.bookmarks.has(questionId)) state.bookmarks.delete(questionId);
+        else state.bookmarks.add(questionId);
+        saveState();
+        render();
+      }
+
+      els.searchInput.addEventListener('input', () => {
+        state.search = els.searchInput.value;
+        state.currentIndex = 0;
+        render();
+      });
+
+      els.viewFilterSelect.addEventListener('change', () => {
+        state.viewFilter = els.viewFilterSelect.value;
+        state.currentIndex = 0;
+        render();
+      });
+
+      els.explanationToggle.addEventListener('change', () => {
+        state.showExplanation = els.explanationToggle.checked;
+        saveState();
+        render();
+      });
+
+      els.highlightToggle.addEventListener('change', () => {
+        state.highlightKeywords = els.highlightToggle.checked;
+        saveState();
+        render();
+      });
+
+      els.showAnswerBtn.addEventListener('click', () => {
+        const question = getFilteredQuestions()[state.currentIndex];
+        if (!question) return;
+        if (state.revealedAnswers.has(question.id)) state.revealedAnswers.delete(question.id);
+        else state.revealedAnswers.add(question.id);
+        saveState();
+        render();
+      });
+
+      els.shuffleBtn.addEventListener('click', () => {
+        questions.sort(() => Math.random() - 0.5);
+        state.currentIndex = 0;
+        saveState();
+        render();
+      });
+
+      els.orderBtn.addEventListener('click', () => {
+        questions.sort((a, b) => a.id - b.id);
+        state.currentIndex = 0;
+        saveState();
+        render();
+      });
+
+      els.scoreBtn.addEventListener('click', () => {
+        const question = getFilteredQuestions()[state.currentIndex];
+        if (!question) return;
+        const selected = state.selectedOptionById[question.id];
+        if (!selected) {
+          alert('먼저 답안을 선택하세요.');
+          return;
+        }
+        const correct = question.options.find(option => option.isCorrect).label;
+        state.evaluation[question.id] = selected === correct ? 'correct' : 'wrong';
+        state.revealedAnswers.add(question.id);
+        saveState();
+        render();
+      });
+
+      els.resetBtn.addEventListener('click', () => {
+        if (!confirm('전체 초기화하시겠습니까?')) return;
+        clearState();
+        els.searchInput.value = '';
+        render();
+      });
+
+      els.prevBtn.addEventListener('click', () => {
+        if (state.currentIndex > 0) state.currentIndex -= 1;
+        saveState();
+        render();
+      });
+      els.nextBtn.addEventListener('click', () => {
+        const filtered = getFilteredQuestions();
+        if (state.currentIndex + 1 < filtered.length) state.currentIndex += 1;
+        saveState();
+        render();
+      });
+
+      els.markCorrectBtn.addEventListener('click', () => {
+        const question = getFilteredQuestions()[state.currentIndex];
+        if (!question) return;
+        setEvaluation(question.id, 'correct');
+      });
+      els.markConfusedBtn.addEventListener('click', () => {
+        const question = getFilteredQuestions()[state.currentIndex];
+        if (!question) return;
+        setEvaluation(question.id, 'confused');
+      });
+      els.markWrongBtn.addEventListener('click', () => {
+        const question = getFilteredQuestions()[state.currentIndex];
+        if (!question) return;
+        setEvaluation(question.id, 'wrong');
+      });
+
+      els.bookmarkBtn.addEventListener('click', () => {
+        const question = getFilteredQuestions()[state.currentIndex];
+        if (!question) return;
+        toggleBookmark(question.id);
+      });
+
+      els.upperCategoryChips.addEventListener('click', e => {
+        if (!e.target.matches('.chip')) return;
+        state.upperCategory = e.target.dataset.value;
+        state.keyword = '전체';
+        state.currentIndex = 0;
+        render();
+      });
+      els.keywordChips.addEventListener('click', e => {
+        if (!e.target.matches('.chip')) return;
+        state.keyword = e.target.dataset.value;
+        state.currentIndex = 0;
+        render();
+      });
+
+      loadState();
+      render();
+      });
+    </script>
+  </body>
+</html>
+`
